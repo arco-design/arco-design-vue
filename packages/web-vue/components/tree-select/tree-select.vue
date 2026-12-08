@@ -88,6 +88,9 @@
             size,
             checkable: isCheckable,
             selectable: isSelectable,
+            // Tree 的虚拟列表用 `${searchValue}-${node.key}` 作为节点 key，
+            // 不透传的话搜索前后 key 不变，过滤后的节点不会被重新创建（#2482）
+            searchValue,
           }"
           :tree-slots="pickSubCompSlots($slots, 'tree')"
           @change="onSelectChange"

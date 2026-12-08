@@ -187,6 +187,11 @@ export interface TreeProps {
   data: TreeNodeData[];
   fieldNames?: TreeFieldNames;
   virtualListProps?: VirtualListProps;
+  /**
+   * @zh 搜索关键字，虚拟滚动时用于生成节点 key，保证过滤结果节点被重新创建
+   * @en Search keyword. Used to build node keys when virtual scrolling is on, so filtered nodes are re-created
+   */
+  searchValue?: string;
   showLine: boolean;
   loadMore?: LoadMore;
   defaultExpandSelected?: boolean;
