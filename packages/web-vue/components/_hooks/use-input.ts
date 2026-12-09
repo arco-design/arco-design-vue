@@ -36,10 +36,18 @@ export const useInput = ({
     emit(eventName, value, ev);
   };
 
+  // 原生 isComposing 比内部状态更可靠：内部 isComposition 可能因迟到的
+  // compositionupdate 卡在 true，导致之后的 input 事件被永久丢弃。
+  // 老浏览器没有 InputEvent.isComposing 时回退到内部状态。
+  const isComposingEvent = (ev: Event): boolean => {
+    const native = (ev as InputEvent).isComposing;
+    return typeof native === 'boolean' ? native : isComposition.value;
+  };
+
   const handleInput = (ev: Event) => {
     const { value } = ev.target as HTMLInputElement;
 
-    if (!isComposition.value) {
+    if (!isComposingEvent(ev)) {
       updateValue(value, ev);
 
       nextTick(() => {
@@ -70,8 +78,13 @@ export const useInput = ({
           inputRef.value.value = computedValue.value;
         }
       });
-    } else {
+    } else if (ev.type === 'compositionstart') {
       isComposition.value = true;
+      compositionValue.value = computedValue.value + (ev.data ?? '');
+    } else {
+      // compositionupdate 只更新组合中的值，不再改写 isComposition：
+      // compositionend 之后浏览器仍可能补发一次 compositionupdate（快速中英文切换），
+      // 若在这里把状态置回 true，后续 input 事件会被永久丢弃。
       compositionValue.value = computedValue.value + (ev.data ?? '');
     }
   };
@@ -92,7 +105,7 @@ export const useInput = ({
 
   const handleKeyDown = (ev: KeyboardEvent) => {
     const keyCode = ev.key || ev.code;
-    if (!isComposition.value && keyCode === Enter.key) {
+    if (!isComposingEvent(ev) && keyCode === Enter.key) {
       emit('pressEnter', ev);
       handleChange(ev);
     }
@@ -107,7 +120,12 @@ export const useInput = ({
   };
 
   watch(computedValue, (value) => {
-    if (inputRef.value && value !== inputRef.value.value) {
+    // 组合输入期间不要回写 input 值，否则可能打断 IME 会话
+    if (
+      !isComposition.value &&
+      inputRef.value &&
+      value !== inputRef.value.value
+    ) {
       inputRef.value.value = value;
     }
   });
