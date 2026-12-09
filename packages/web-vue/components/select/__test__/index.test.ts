@@ -89,4 +89,31 @@ describe('Select', () => {
 
     expect(wrapper.emitted('change')?.[0]).toEqual(['Xian']);
   });
+
+  test('should keep searching after a late compositionupdate', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        options: ['Beijing', 'Shanghai', 'Guangzhou'],
+        allowSearch: true,
+      },
+    });
+
+    const input = wrapper.find('input');
+    await input.trigger('click');
+
+    // 中文输入法组合输入：start -> update -> end
+    await input.trigger('compositionstart');
+    (input.element as HTMLInputElement).value = '生活';
+    await input.trigger('compositionupdate', { data: '生活' });
+    await input.trigger('compositionend', { data: '生活' });
+
+    // 快速中英文切换时，浏览器可能在 compositionend 之后补发一次
+    // compositionupdate，此时不能再把内部组合状态锁回 true
+    await input.trigger('compositionupdate', { data: 'A' });
+
+    (input.element as HTMLInputElement).value = '生活A';
+    await input.trigger('input');
+
+    expect(wrapper.emitted('inputValueChange')?.at(-1)).toEqual(['生活A']);
+  });
 });
