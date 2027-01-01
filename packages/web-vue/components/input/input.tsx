@@ -222,7 +222,9 @@ export default defineComponent({
     });
 
     watch(computedValue, (value, oldValue) => {
-      preValue = oldValue;
+      if (value !== preValue) {
+        preValue = oldValue;
+      }
     });
 
     // 状态相关

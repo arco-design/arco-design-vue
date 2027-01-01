@@ -22,5 +22,15 @@ describe('Input', () => {
     expect(input.element.value).toBe('test');
     await wrapper.find('.arco-input-clear-btn').trigger('click');
     expect(input.element.value).toBe('');
+    await input.trigger('blur');
+    expect(wrapper.emitted('change')?.map(([value]) => value)).toEqual(['']);
+
+    await input.setValue('new value');
+    await input.trigger('blur');
+    expect(wrapper.emitted('change')?.map(([value]) => value)).toEqual([
+      '',
+      'new value',
+    ]);
+    wrapper.unmount();
   });
 });
