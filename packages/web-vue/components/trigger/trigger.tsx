@@ -482,7 +482,11 @@ export default defineComponent({
       }
       popupStyle.value = style;
       if (props.showArrow) {
+        const popup = popupRef.value;
         nextTick(() => {
+          if (!computedVisible.value || popupRef.value !== popup) {
+            return;
+          }
           arrowStyle.value = getArrowStyle(
             position,
             triggerRect,
